@@ -287,10 +287,16 @@ const ReconcileCommissionTrust = () => {
             <img src="/logo2.jpg" alt="SaveMax Realty Logo" class="logo">
             <div class="company-name">Savemax 365 Realty, Brokerage</div>
             <div class="report-title">Commission Trust XXXX6067 GL#10004 Account Reconciliation</div>
-            <div class="date-info">As of ${new Date(toDate).toLocaleDateString(
-              "en-US",
-              { month: "long", day: "numeric", year: "numeric" }
-            )}</div>
+            <div class="date-info">As of ${(() => {
+              // Parse the date string to avoid timezone issues
+              const [year, month, day] = toDate.split("-");
+              const date = new Date(year, month - 1, day);
+              return date.toLocaleDateString("en-US", {
+                month: "long",
+                day: "numeric",
+                year: "numeric",
+              });
+            })()}</div>
           </div>
 
           <div class="section">
@@ -329,48 +335,94 @@ const ReconcileCommissionTrust = () => {
                       ).match(/- ([^-]+)$/);
                       const address = addressMatch ? addressMatch[1] : "-";
 
-                      // Use actual payee from EFT record if available, otherwise extract from description
-                      let payee = transaction.payee || "-";
-                      if (payee === "-") {
-                        // First try to extract "Received from" for deposits
-                        const receivedFromMatch = (
-                          transaction.description ||
-                          transaction.narration ||
-                          ""
-                        ).match(/Received from: ([^-]+)/);
-                        if (receivedFromMatch) {
-                          payee = receivedFromMatch[1].trim();
-                        } else {
-                          // Fallback to "Paid to" for payments
-                          const payeeMatch = (
-                            transaction.description ||
-                            transaction.narration ||
-                            ""
-                          ).match(/Paid to: ([^-]+)/);
-                          payee = payeeMatch ? payeeMatch[1].trim() : "-";
+                      // Extract payee from description field
+                      let payee = "-";
+                      if (transaction.description) {
+                        const isCreditEntry = transaction.type === "Credit";
+                        const isDebitEntry = transaction.type === "Debit";
+                        
+                        if (isDebitEntry) {
+                          // For debit entries, prioritize "Received from" extraction
+                          const receivedFromMatch =
+                            transaction.description.match(
+                              /Received from: ([^-]+)/
+                            );
+                          if (receivedFromMatch) {
+                            payee = receivedFromMatch[1].trim();
+                          } else {
+                            // Fallback to "Paid to" if "Received from" not found
+                            const paidToMatch =
+                              transaction.description.match(/Paid to: ([^-]+)/);
+                            if (paidToMatch) {
+                              payee = paidToMatch[1].trim();
+                            } else {
+                              // Additional fallback: try to extract name from other patterns
+                              // Look for patterns like "Trade #: XXX - Name - Address"
+                              const nameMatch = transaction.description.match(
+                                /Trade #:?\s*\d+\s*-\s*([^-]+?)\s*-\s*[^-]+$/
+                              );
+                              if (nameMatch) {
+                                payee = nameMatch[1].trim();
+                              }
+                            }
+                          }
+                        } else if (isCreditEntry) {
+                          // For credit entries, prioritize "Paid to" extraction
+                          const paidToMatch =
+                            transaction.description.match(/Paid to: ([^-]+)/);
+                          if (paidToMatch) {
+                            payee = paidToMatch[1].trim();
+                          } else {
+                            // Fallback to "Received from" if "Paid to" not found
+                            const receivedFromMatch =
+                              transaction.description.match(
+                                /Received from: ([^-]+)/
+                              );
+                            if (receivedFromMatch) {
+                              payee = receivedFromMatch[1].trim();
+                            } else {
+                              // Additional fallback: try to extract name from other patterns
+                              const nameMatch = transaction.description.match(
+                                /Trade #:?\s*\d+\s*-\s*([^-]+?)\s*-\s*[^-]+$/
+                              );
+                              if (nameMatch) {
+                                payee = nameMatch[1].trim();
+                              }
+                            }
+                          }
                         }
                       }
 
-                      // For deposits (positive amounts), show "Received from" information
-                      if (transaction.amount > 0 && payee !== "-") {
-                        // If payee doesn't already start with "Received from:", add it
-                        if (!payee.toLowerCase().includes("received from:")) {
-                          payee = `Received from: ${payee}`;
+                      // Format payee based on transaction type
+                      if (payee !== "-") {
+                        // For Commission Trust account (10004):
+                        // - Debit entries (debit > 0) = money received INTO account = "Received from:"
+                        // - Credit entries (credit > 0) = money paid OUT OF account = "Paid to:"
+                        const isCreditEntry = transaction.type === "Credit";
+                        const isDebitEntry = transaction.type === "Debit";
+
+                        if (isDebitEntry) {
+                          // For debit entries (money received), show "Received from:"
+                          if (!payee.toLowerCase().includes("received from:")) {
+                            payee = `Received from: ${payee}`;
+                          }
+                        } else if (isCreditEntry) {
+                          // For credit entries (money paid out), show "Paid to:"
+                          if (!payee.toLowerCase().includes("paid to:")) {
+                            payee = `Paid to: ${payee}`;
+                          }
                         }
                       }
 
-                      // Determine what to show in the Trade # column
-                      let tradeDisplay = transaction.tradeNumber || "-";
-                      if (
-                        tradeDisplay === "-" &&
-                        transaction.reference &&
-                        transaction.reference.startsWith("EFT#")
-                      ) {
-                        // Extract EFT number from reference (remove "EFT#" prefix)
-                        tradeDisplay = transaction.reference.replace(
-                          "EFT#",
-                          ""
-                        );
+                      // Extract trade number from description field
+                      let tradeDisplay = "-";
+                      if (transaction.description) {
+                        // Try to extract trade number from description
+                        const tradeMatch =
+                          transaction.description.match(/Trade #:?\s*(\d+)/);
+                        if (tradeMatch) {
+                          tradeDisplay = tradeMatch[1];
+                        }
                       }
 
                       return `

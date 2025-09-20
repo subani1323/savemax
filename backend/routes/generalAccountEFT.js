@@ -134,6 +134,15 @@ router.post("/ap-expense", async (req, res) => {
     await GeneralAccountEFTCounter.initializeCounter();
     const nextEFTNumber = await GeneralAccountEFTCounter.getNextEFTNumber();
 
+    // Parse MM/DD/YYYY format correctly to avoid timezone issues
+    let parsedChequeDate = new Date();
+    if (chequeDate) {
+      const [month, day, year] = chequeDate.split("/");
+      parsedChequeDate = new Date(
+        `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}T00:00:00`
+      );
+    }
+
     const newEFT = new GeneralAccountEFT({
       eftNumber: nextEFTNumber,
       vendorId: vendorId,
@@ -146,7 +155,7 @@ router.post("/ap-expense", async (req, res) => {
       description: description,
       invoiceNumber: invoiceNumber,
       date: new Date(),
-      chequeDate: chequeDate ? new Date(chequeDate) : new Date(),
+      chequeDate: parsedChequeDate,
     });
 
     await newEFT.save();

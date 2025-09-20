@@ -997,7 +997,7 @@ const TradeDetailsModal = ({ trade, onClose, onUpdate }) => {
             It is understood between all parties that this agreement shall constitute a Commission Trust Agreement as set out in the contract.
           </div>
           <div style="margin-bottom: 15px; font-size: 10px; line-height: 1.4;">
-            To the best of my knowledge the above information is correct. Dated at Moncton on ${currentDate}
+            To the best of my knowledge the above information is correct. Dated at Brampton on ${currentDate}
           </div>
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
             <div style="font-size: 10px;">

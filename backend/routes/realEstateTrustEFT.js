@@ -121,6 +121,15 @@ router.post("/commission-transfer", async (req, res) => {
     await RealEstateTrustEFTCounter.initializeCounter();
     const nextEFTNumber = await RealEstateTrustEFTCounter.getNextEFTNumber();
 
+    // Parse MM/DD/YYYY format correctly to avoid timezone issues
+    let parsedChequeDate = new Date();
+    if (chequeDate) {
+      const [month, day, year] = chequeDate.split("/");
+      parsedChequeDate = new Date(
+        `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}T00:00:00`
+      );
+    }
+
     const newEFT = new RealEstateTrustEFT({
       eftNumber: nextEFTNumber,
       tradeId: tradeId,
@@ -129,7 +138,7 @@ router.post("/commission-transfer", async (req, res) => {
       type: "CommissionTransfer",
       description: "Transfer funds to Commission Trust",
       date: new Date(),
-      chequeDate: chequeDate ? new Date(chequeDate) : new Date(),
+      chequeDate: parsedChequeDate,
     });
 
     await newEFT.save();

@@ -264,7 +264,15 @@ const CommissionTrustLedger = () => {
                                     /Received from:\s*([^-]+)/
                                   );
                                 if (receivedFromMatch) {
-                                  return receivedFromMatch[1].trim();
+                                  return `Received from: ${receivedFromMatch[1].trim()}`;
+                                } else {
+                                  // Fallback: try to extract name from other patterns
+                                  const nameMatch = entry.description.match(
+                                    /Trade #:?\s*\d+\s*-\s*([^-]+?)\s*-\s*[^-]+$/
+                                  );
+                                  if (nameMatch) {
+                                    return `Received from: ${nameMatch[1].trim()}`;
+                                  }
                                 }
                               }
 
@@ -276,7 +284,15 @@ const CommissionTrustLedger = () => {
                                 const paidToMatch =
                                   entry.description.match(/Paid to:\s*([^-]+)/);
                                 if (paidToMatch) {
-                                  return paidToMatch[1].trim();
+                                  return `Paid to: ${paidToMatch[1].trim()}`;
+                                } else {
+                                  // Fallback: try to extract name from other patterns
+                                  const nameMatch = entry.description.match(
+                                    /Trade #:?\s*\d+\s*-\s*([^-]+?)\s*-\s*[^-]+$/
+                                  );
+                                  if (nameMatch) {
+                                    return `Paid to: ${nameMatch[1].trim()}`;
+                                  }
                                 }
                               }
 

@@ -287,10 +287,16 @@ const ReconcileRealEstateTrust = () => {
             <img src="/logo2.jpg" alt="SaveMax Realty Logo" class="logo">
             <div class="company-name">Savemax 365 Realty, Brokerage</div>
             <div class="report-title">Real Estate Trust XXXX6067 GL#10002 Account Reconciliation</div>
-            <div class="date-info">As of ${new Date(toDate).toLocaleDateString(
-              "en-US",
-              { month: "long", day: "numeric", year: "numeric" }
-            )}</div>
+            <div class="date-info">As of ${(() => {
+              // Parse the date string to avoid timezone issues
+              const [year, month, day] = toDate.split("-");
+              const date = new Date(year, month - 1, day);
+              return date.toLocaleDateString("en-US", {
+                month: "long",
+                day: "numeric",
+                year: "numeric",
+              });
+            })()}</div>
           </div>
 
           <div class="section">
@@ -351,27 +357,26 @@ const ReconcileRealEstateTrust = () => {
                         }
                       }
 
-                      // For deposits (positive amounts), show "Received from" information
-                      if (transaction.amount > 0 && payee !== "-") {
-                        // If payee doesn't already start with "Received from:", add it
-                        if (!payee.toLowerCase().includes("received from:")) {
-                          payee = `Received from: ${payee}`;
+                      // Format payee based on transaction type
+                      if (payee !== "-") {
+                        // Check if this is a credit (negative amount) or debit (positive amount)
+                        const isCredit = transaction.amount < 0;
+
+                        if (isCredit) {
+                          // For credits (negative amounts), show "Paid to:"
+                          if (!payee.toLowerCase().includes("paid to:")) {
+                            payee = `Paid to: ${payee}`;
+                          }
+                        } else {
+                          // For debits (positive amounts), show "Received from:"
+                          if (!payee.toLowerCase().includes("received from:")) {
+                            payee = `Received from: ${payee}`;
+                          }
                         }
                       }
 
                       // Determine what to show in the Trade # column
                       let tradeDisplay = transaction.tradeNumber || "-";
-                      if (
-                        tradeDisplay === "-" &&
-                        transaction.reference &&
-                        transaction.reference.startsWith("EFT#")
-                      ) {
-                        // Extract EFT number from reference (remove "EFT#" prefix)
-                        tradeDisplay = transaction.reference.replace(
-                          "EFT#",
-                          ""
-                        );
-                      }
 
                       return `
                       <tr>

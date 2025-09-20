@@ -92,9 +92,9 @@ const TrustJournal = () => {
 
           // Filter EFT payments by date range
           const filteredPayments = realEstateTrustPayments.filter((payment) => {
-            if (!payment.date) return false; // Exclude if no date
+            if (!payment.chequeDate) return false; // Exclude if no cheque date
 
-            const paymentDate = new Date(payment.date);
+            const paymentDate = new Date(payment.chequeDate);
             const fromDateObj = new Date(fromDate);
             const toDateObj = new Date(toDate);
 
@@ -104,7 +104,7 @@ const TrustJournal = () => {
             const inRange =
               paymentDate >= fromDateObj && paymentDate <= toDateObj;
             console.log(
-              `Trade ${tradeNumber} - Payment date: ${payment.date}, In range: ${inRange}`
+              `Trade ${tradeNumber} - Payment cheque date: ${payment.chequeDate}, In range: ${inRange}`
             );
             return inRange;
           });
@@ -288,8 +288,8 @@ const TrustJournal = () => {
                 description: recipientName,
                 type: transactionType,
                 reference: payment.eftNumber || "",
-                depDate: payment.date
-                  ? formatDate(payment.date).toLocaleDateString("en-CA")
+                depDate: payment.chequeDate
+                  ? formatDate(payment.chequeDate).toLocaleDateString("en-CA")
                   : "",
                 amount: displayAmount,
                 balance: runningBalance,

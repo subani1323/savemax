@@ -187,7 +187,7 @@ router.post("/agent-commission", async (req, res) => {
 // POST to create a new Commission Trust EFT for Refund of Deposit
 router.post("/refund-deposit", async (req, res) => {
   try {
-    const { tradeId, amount, recipient, description } = req.body;
+    const { tradeId, amount, recipient, description, chequeDate } = req.body;
 
     if (!tradeId) {
       return res.status(400).json({ message: "Trade ID is required" });
@@ -202,6 +202,15 @@ router.post("/refund-deposit", async (req, res) => {
     await CommissionTrustEFTCounter.initializeCounter();
     const nextEFTNumber = await CommissionTrustEFTCounter.getNextEFTNumber();
 
+    // Parse MM/DD/YYYY format correctly to avoid timezone issues
+    let parsedChequeDate = new Date();
+    if (chequeDate) {
+      const [month, day, year] = chequeDate.split("/");
+      parsedChequeDate = new Date(
+        `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}T00:00:00`
+      );
+    }
+
     const newEFT = new CommissionTrustEFT({
       eftNumber: nextEFTNumber,
       tradeId: tradeId,
@@ -210,6 +219,7 @@ router.post("/refund-deposit", async (req, res) => {
       type: "RefundOfDeposit",
       description: description || "Transfer Refund",
       date: new Date(),
+      chequeDate: parsedChequeDate,
     });
 
     await newEFT.save();
@@ -229,7 +239,7 @@ router.post("/refund-deposit", async (req, res) => {
       credit: 0,
       description: ledgerDescription,
       eftNumber: nextEFTNumber,
-      chequeDate: chequeDate ? new Date(chequeDate) : new Date(),
+      chequeDate: parsedChequeDate,
     });
     await debitEntry.save();
     // Credit 10002 Cash - Trust
@@ -240,7 +250,7 @@ router.post("/refund-deposit", async (req, res) => {
       credit: amount,
       description: ledgerDescription,
       eftNumber: nextEFTNumber,
-      chequeDate: chequeDate ? new Date(chequeDate) : new Date(),
+      chequeDate: parsedChequeDate,
     });
     await creditEntry.save();
     // --- End ledger entries ---
@@ -276,6 +286,15 @@ router.post("/outside-broker", async (req, res) => {
     const nextEFTNumber = await CommissionTrustEFTCounter.getNextEFTNumber();
     console.log("Next EFT number:", nextEFTNumber);
 
+    // Parse MM/DD/YYYY format correctly to avoid timezone issues
+    let parsedChequeDate = new Date();
+    if (chequeDate) {
+      const [month, day, year] = chequeDate.split("/");
+      parsedChequeDate = new Date(
+        `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}T00:00:00`
+      );
+    }
+
     console.log("Creating new EFT record");
     const newEFT = new CommissionTrustEFT({
       eftNumber: nextEFTNumber,
@@ -285,7 +304,7 @@ router.post("/outside-broker", async (req, res) => {
       type: "OutsideBrokerCommission",
       description: description || "Transfer commission to outside broker",
       date: new Date(),
-      chequeDate: chequeDate ? new Date(chequeDate) : new Date(),
+      chequeDate: parsedChequeDate,
     });
 
     console.log("Saving EFT record");
@@ -308,7 +327,7 @@ router.post("/outside-broker", async (req, res) => {
       credit: 0,
       description: ledgerDescription,
       eftNumber: nextEFTNumber,
-      chequeDate: chequeDate ? new Date(chequeDate) : new Date(),
+      chequeDate: parsedChequeDate,
     });
     await debitEntry.save();
     // Credit 10004 Cash - Commission Trust Account
@@ -319,7 +338,7 @@ router.post("/outside-broker", async (req, res) => {
       credit: amount,
       description: ledgerDescription,
       eftNumber: nextEFTNumber,
-      chequeDate: chequeDate ? new Date(chequeDate) : new Date(),
+      chequeDate: parsedChequeDate,
     });
     await creditEntry.save();
     // --- End ledger entries ---

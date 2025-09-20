@@ -86,8 +86,8 @@ const FinancialReportsTrust = () => {
 
           // Filter EFT payments by date range
           const filteredPayments = realEstateTrustPayments.filter((payment) => {
-            if (!payment.date) return false;
-            const paymentDate = new Date(payment.date);
+            if (!payment.chequeDate) return false;
+            const paymentDate = new Date(payment.chequeDate);
             const fromDateObj = new Date(fromDate);
             const toDateObj = new Date(toDate);
             fromDateObj.setHours(0, 0, 0, 0);
@@ -169,8 +169,8 @@ const FinancialReportsTrust = () => {
                 description: recipientName,
                 type: transactionType,
                 reference: payment.eftNumber || "",
-                date: payment.date
-                  ? new Date(payment.date).toISOString().split("T")[0]
+                date: payment.chequeDate
+                  ? new Date(payment.chequeDate).toISOString().split("T")[0]
                   : "",
                 amount: displayAmount,
                 balance: runningBalance,
